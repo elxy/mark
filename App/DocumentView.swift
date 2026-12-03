@@ -14,7 +14,15 @@ struct MarkdownDocument: FileDocument {
     let text: String
 
     init(configuration: ReadConfiguration) throws {
-        guard let data = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
+        let name = configuration.file.preferredFilename ?? "(未知文件名)"
+        Diagnostics.log("读取文稿：\(name) regularFile=\(configuration.file.isRegularFile) 符号链接=\(configuration.file.isSymbolicLink)")
+        guard let data = configuration.file.regularFileContents else {
+            Diagnostics.log("读取失败：FileWrapper 未返回内容 \(name)")
+            throw NSError(domain: "com.markdownext.Mark", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "无法读取「\(name)」：文件内容为空或不可访问。诊断日志：\(Diagnostics.logURL.path)",
+            ])
+        }
+        Diagnostics.log("读取成功：\(name) \(data.count) 字节")
         text = MarkdownRenderer.decodeText(data)
     }
 
@@ -43,8 +51,13 @@ struct DocumentView: View {
                 }
             }
             // 设置里切换配色时重新渲染
+            // 设置里切换配色时重新渲染
             .task(id: RenderStyle(theme: theme, appearance: appearance)) {
                 html = render(style: RenderStyle(theme: theme, appearance: appearance))
+            }
+            .onAppear {
+                Diagnostics.log("文档视图已显示：\(fileURL?.path ?? "(无 URL)") \(text.count) 字符")
+                if let fileURL { Diagnostics.probeRead(fileURL) }
             }
     }
 
@@ -62,6 +75,8 @@ struct DocumentView: View {
         }
     }
 }
+
+// MARK: - 窗口尺寸记忆
 
 // MARK: - WebView
 
@@ -137,6 +152,14 @@ struct MarkdownWebView: NSViewRepresentable {
             guard let y = restoreScrollY else { return }
             restoreScrollY = nil
             webView.evaluateJavaScript("window.scrollTo(0, \(y))")
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            Diagnostics.log("WebView 载入失败：\(Diagnostics.describe(error))")
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            Diagnostics.log("WebView 载入中断：\(Diagnostics.describe(error))")
         }
 
         /// 页内锚点（脚注）在 WebView 内跳转，其余链接交给系统默认 App

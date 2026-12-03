@@ -3,6 +3,8 @@ import SwiftUI
 /// 极简 Markdown 阅读器：双击 .md 打开，交互参照「预览」。
 @main
 struct MarkApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
     var body: some Scene {
         DocumentGroup(viewing: MarkdownDocument.self) { file in
             DocumentView(text: file.document.text, fileURL: file.fileURL)
@@ -69,5 +71,7 @@ private struct HelpButton: View {
 
     var body: some View {
         Button("Mark 使用说明") { openWindow(id: "welcome") }
+        Divider()
+        Button("打开诊断日志") { LogCommands.open() }
     }
 }

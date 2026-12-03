@@ -7,7 +7,7 @@
 	<!-- 与 App 共享配色设置 -->
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>586LZ975EV.com.markdownext.Mark</string>
+		<string>N33765P84K.com.markdownext.Mark</string>
 	</array>
 	<key>com.apple.security.files.user-selected.read-only</key>
 	<true/>

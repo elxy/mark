@@ -29,11 +29,23 @@ brew install xcodegen
 ./build.sh          # 构建、签名并安装到 /Applications/Mark.app，同时注册 Quick Look 扩展
 ```
 
-签名使用 `project.yml` 中的 `DEVELOPMENT_TEAM`。用自己的开发者账号构建时，需要把以下位置的团队 ID `586LZ975EV` 换成你自己的：
+本仓库当前用 Apple Development 证书（团队 `N33765P84K`）做本机自用签名。换成别的开发者账号时，需要把以下位置的团队 ID 一起改掉：
 
 - `project.yml`
 - `App/App.entitlements`、`QuickLook/QuickLook.entitlements`（App Group）
 - `MarkdownCore/Sources/MarkdownCore/Theme.swift`（`RenderSettings.suiteName`）
+
+若机器上还装了 Obsidian 等也声明 `net.daringfireball.markdown` 的 Quick Look 扩展，系统可能选中它而不是 Mark。改一次用户选举即可（可回退为 `use`）：
+
+```bash
+pluginkit -e ignore -i md.obsidian.quicklook
+```
+
+把 Mark 设为 `.md` 的默认打开方式（需要先 `brew install duti`）：
+
+```bash
+duti -s com.markdownext.Mark net.daringfireball.markdown all
+```
 
 渲染核心可以单独用命令行调试：
 

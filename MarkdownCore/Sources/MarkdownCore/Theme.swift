@@ -85,7 +85,7 @@ public struct RenderStyle: Equatable, Sendable {
 
 public enum RenderSettings {
     /// App Group：App 与扩展都在沙盒中，通过同一个 suite 共享设置
-    public static let suiteName = "586LZ975EV.com.markdownext.Mark"
+    public static let suiteName = "N33765P84K.com.markdownext.Mark"
     public static let themeKey = "theme"
     public static let appearanceKey = "appearance"
 

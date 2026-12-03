@@ -10,12 +10,12 @@ EXT_ID=com.markdownext.Mark.QuickLook
 
 xcodegen generate --quiet
 # xcodegen 不认识 Icon Composer 的 .icon 格式，改成 Xcode 使用的文件类型
-sed -i '' 's/lastKnownFileType = wrapper.icon;/lastKnownFileType = folder.iconcomposer.icon;/' Mark.xcodeproj/project.pbxproj
+/usr/bin/sed -i '' 's/lastKnownFileType = wrapper.icon;/lastKnownFileType = folder.iconcomposer.icon;/' Mark.xcodeproj/project.pbxproj
 LOG=build/xcodebuild.log
 mkdir -p build
 if ! env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy -u ALL_PROXY -u all_proxy \
   xcodebuild -project Mark.xcodeproj -scheme Mark -configuration Release \
-  -derivedDataPath build/DerivedData build > "$LOG" 2>&1; then
+  -derivedDataPath build/DerivedData -allowProvisioningUpdates build > "$LOG" 2>&1; then
   grep -E "error:" "$LOG" | sort -u
   echo "构建失败，未安装（完整日志：$LOG）"
   exit 1
