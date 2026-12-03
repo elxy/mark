@@ -46,6 +46,7 @@ struct DocumentView: View {
     var body: some View {
         MarkdownWebView(html: html, zoom: zoom, appearance: appearance, holder: holder)
             .frame(minWidth: 480, idealWidth: 820, minHeight: 360, idealHeight: 900)
+            .background(WindowFrameAutosave(name: "MarkDocumentWindow"))
             .focusedSceneValue(\.webViewHolder, holder)
             .toolbar {
                 if let fileURL {
@@ -82,6 +83,23 @@ struct DocumentView: View {
 }
 
 // MARK: - 窗口尺寸记忆
+
+/// 用 AppKit 的窗口 frame 自动保存：关窗/调整时写入用户默认值，下次打开文档窗口时恢复
+private struct WindowFrameAutosave: NSViewRepresentable {
+    let name: String
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView(frame: .zero)
+        DispatchQueue.main.async {
+            // 已经有保存的 frame 时，setFrameAutosaveName 会自动应用它
+            guard let window = view.window, window.frameAutosaveName != name else { return }
+            window.setFrameAutosaveName(name)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
 
 // MARK: - WebView
 
