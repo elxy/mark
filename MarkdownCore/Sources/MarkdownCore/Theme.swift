@@ -50,13 +50,46 @@ public enum Theme: String, CaseIterable, Identifiable, Sendable {
     /// 正文字体（纸墨用衬线体）
     var bodyFont: String {
         switch self {
-        case .sepia: #"ui-serif, "New York", "Songti SC", serif"#
-        default: #"-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif"#
+        case .sepia: fontSerif
+        default: fontSans
         }
     }
 }
 
 // 字体栈
+let fontSans = #"-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif"#
+let fontSerif = #"ui-serif, "New York", "Songti SC", serif"#
+let fontRounded = #"ui-rounded, "SF Pro Rounded", "PingFang SC", sans-serif"#
+let fontMono = #""Sarasa Fixed SC", ui-monospace, "SF Mono", Menlo, Consolas, monospace"#
+let fontCode = #"ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace"#
+
+/// 正文字体：跟随配色，或显式指定
+public enum BodyFont: String, CaseIterable, Identifiable, Sendable {
+    case theme, sans, serif, rounded, mono
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .theme: "跟随配色"
+        case .sans: "黑体"
+        case .serif: "衬线"
+        case .rounded: "圆体"
+        case .mono: "等宽"
+        }
+    }
+
+    /// 解析成 CSS font-family；`.theme` 用配色自带的正文
+    func family(for theme: Theme) -> String {
+        switch self {
+        case .theme: theme.bodyFont
+        case .sans: fontSans
+        case .serif: fontSerif
+        case .rounded: fontRounded
+        case .mono: fontMono
+        }
+    }
+}
 
 /// 外观：跟随系统 / 始终浅色 / 始终深色
 public enum Appearance: String, CaseIterable, Identifiable, Sendable {
@@ -85,10 +118,18 @@ public enum Appearance: String, CaseIterable, Identifiable, Sendable {
 public struct RenderStyle: Equatable, Sendable {
     public var theme: Theme
     public var appearance: Appearance
+    /// 正文字体，`.theme` 表示用配色自带的字体
+    public var bodyFont: BodyFont
+    /// 正文最大宽度，占窗口宽度的百分比（40...100）
+    public var contentWidth: Int
 
-    public init(theme: Theme = .system, appearance: Appearance = .system) {
+    public init(theme: Theme = .system, appearance: Appearance = .system,
+                bodyFont: BodyFont = .theme,
+                contentWidth: Int = RenderSettings.defaultContentWidth) {
         self.theme = theme
         self.appearance = appearance
+        self.bodyFont = bodyFont
+        self.contentWidth = RenderSettings.clamp(contentWidth)
     }
 }
 
@@ -99,13 +140,23 @@ public enum RenderSettings {
     public static let suiteName = "N33765P84K.com.markdownext.Mark"
     public static let themeKey = "theme"
     public static let appearanceKey = "appearance"
+    public static let fontKey = "bodyFont"
+    public static let contentWidthKey = "contentWidth"
+
+    public static let defaultContentWidth = 75
 
     public static var defaults: UserDefaults { UserDefaults(suiteName: suiteName) ?? .standard }
 
+    public static func clamp(_ percent: Int) -> Int { min(100, max(40, percent)) }
+
     public static func load() -> RenderStyle {
         let d = defaults
+        // integer(forKey:) 在缺省时返回 0，用 object 区分「未设置」
+        let width = (d.object(forKey: contentWidthKey) as? Int) ?? defaultContentWidth
         return RenderStyle(theme: d.string(forKey: themeKey).flatMap(Theme.init) ?? .system,
-                           appearance: d.string(forKey: appearanceKey).flatMap(Appearance.init) ?? .system)
+                           appearance: d.string(forKey: appearanceKey).flatMap(Appearance.init) ?? .system,
+                           bodyFont: d.string(forKey: fontKey).flatMap(BodyFont.init) ?? .theme,
+                           contentWidth: width)
     }
 }
 

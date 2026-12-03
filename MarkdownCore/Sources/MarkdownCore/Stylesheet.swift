@@ -15,15 +15,19 @@ enum Stylesheet {
         case .dark:
             variables = ":root { color-scheme: dark; \(theme.dark.cssVariables) }"
         }
-        return variables + "\nbody { font-family: \(theme.bodyFont); }\n" + layout
+        // 选「等宽」时，代码块也用同一个字体，保持整体一致
+        let mono = style.bodyFont == .mono ? fontMono : fontCode
+        return variables + "\nbody { font-family: \(style.bodyFont.family(for: theme)); --mono-family: \(mono); }\n"
+            + layout(contentWidth: style.contentWidth)
     }
 
-    private static let layout = """
+    private static func layout(contentWidth: Int) -> String {
+        """
     html { background: var(--bg); }
     body { margin: 0; color: var(--fg); background: var(--bg);
       font-size: 15px; line-height: 1.65;
       -webkit-text-size-adjust: 100%; word-wrap: break-word; }
-    .markdown-body { max-width: 820px; margin: 0 auto; padding: 32px 40px 56px; }
+    .markdown-body { max-width: \(RenderSettings.clamp(contentWidth))%; margin: 0 auto; padding: 32px 40px 56px; }
     .markdown-body > *:first-child { margin-top: 0 !important; }
     a { color: var(--link); text-decoration: none; }
     ::selection { background: -apple-system-selected-text-background; }
@@ -54,7 +58,7 @@ enum Stylesheet {
     th { font-weight: 600; }
     tr { background: transparent; }
     tbody tr:nth-child(2n) { background: var(--row-alt); }
-    code, kbd, pre, samp { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+    code, kbd, pre, samp { font-family: var(--mono-family); }
     code { padding: .15em .4em; margin: 0; font-size: 85%; white-space: break-spaces; background: var(--code-bg); border-radius: 5px; }
     kbd { display: inline-block; padding: 3px 6px; font-size: 11px; line-height: 10px; border: 1px solid var(--separator);
       border-radius: 5px; box-shadow: 0 1px 0 var(--separator); background: var(--fill); }
@@ -85,4 +89,5 @@ enum Stylesheet {
     merror { color: var(--error); background: transparent; border: 0; }
     merror mtext { font-family: ui-monospace, Menlo, monospace; font-size: .8em; }
     """
+    }
 }

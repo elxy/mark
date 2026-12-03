@@ -38,6 +38,8 @@ struct DocumentView: View {
     @AppStorage("zoom") private var zoom = 1.0
     @AppStorage(RenderSettings.themeKey, store: RenderSettings.defaults) private var theme = Theme.system
     @AppStorage(RenderSettings.appearanceKey, store: RenderSettings.defaults) private var appearance = Appearance.system
+    @AppStorage(RenderSettings.fontKey, store: RenderSettings.defaults) private var bodyFont = BodyFont.theme
+    @AppStorage(RenderSettings.contentWidthKey, store: RenderSettings.defaults) private var contentWidth = RenderSettings.defaultContentWidth
     @StateObject private var holder = WebViewHolder()
     @State private var html = ""
 
@@ -51,14 +53,17 @@ struct DocumentView: View {
                 }
             }
             // 设置里切换配色时重新渲染
-            // 设置里切换配色时重新渲染
-            .task(id: RenderStyle(theme: theme, appearance: appearance)) {
-                html = render(style: RenderStyle(theme: theme, appearance: appearance))
+            .task(id: style) {
+                html = render(style: style)
             }
             .onAppear {
                 Diagnostics.log("文档视图已显示：\(fileURL?.path ?? "(无 URL)") \(text.count) 字符")
                 if let fileURL { Diagnostics.probeRead(fileURL) }
             }
+    }
+
+    private var style: RenderStyle {
+        RenderStyle(theme: theme, appearance: appearance, bodyFont: bodyFont, contentWidth: contentWidth)
     }
 
     private func render(style: RenderStyle) -> String {

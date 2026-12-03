@@ -5,6 +5,10 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage(RenderSettings.themeKey, store: RenderSettings.defaults) private var theme = Theme.system
     @AppStorage(RenderSettings.appearanceKey, store: RenderSettings.defaults) private var appearance = Appearance.system
+    @AppStorage(RenderSettings.fontKey, store: RenderSettings.defaults) private var bodyFont = BodyFont.theme
+    @AppStorage(RenderSettings.contentWidthKey, store: RenderSettings.defaults) private var contentWidth = RenderSettings.defaultContentWidth
+
+    private var style: RenderStyle { RenderStyle(theme: theme, appearance: appearance, bodyFont: bodyFont, contentWidth: contentWidth) }
 
     private static let sample = #"""
     ## 标题
@@ -31,8 +35,25 @@ struct SettingsView: View {
             }
             .pickerStyle(.segmented)
 
+            Picker("正文字体", selection: $bodyFont) {
+                ForEach(BodyFont.allCases) { Text($0.displayName).tag($0) }
+            }
+
+            LabeledContent("正文宽度") {
+                HStack(spacing: 12) {
+                    Slider(value: Binding(get: { Double(contentWidth) },
+                                          set: { contentWidth = RenderSettings.clamp(Int($0)) }),
+                           in: 40...100, step: 5)
+                        .frame(width: 240)
+                    Text("\(contentWidth)%")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, alignment: .trailing)
+                }
+            }
+
             Section("预览") {
-                MarkdownWebView(html: MarkdownRenderer.renderDocument(Self.sample, style: RenderStyle(theme: theme, appearance: appearance)),
+                MarkdownWebView(html: MarkdownRenderer.renderDocument(Self.sample, style: style),
                                 zoom: 0.85, appearance: appearance)
                     .frame(height: 300)
                     .clipShape(RoundedRectangle(cornerRadius: 6))

@@ -11,6 +11,8 @@
   - 「Obsidian」取自 Obsidian 默认主题的 base 色阶与 accent 紫（`hsl(258, 88%, 66%)`），代码色沿用其 `--code-*` 变量
   - 「Minimal」取自本机 `~/.obsidian/themes/Minimal`：`--bg1/bg2`、`--ui1`、`--tx1..4`、`--ax1`（低饱和蓝），按 base-l 96%（浅）/ 15%（深）现算；语法色沿用 Obsidian 默认，因为 Minimal 不覆盖 `--code-*`
   - 「终端」对齐本机 WezTerm：浅色用 Solarized (light) (terminal.sexy)，深色用 Google Dark (Gogh)，深色语法色取 Google 调色板的浅色档以保证 `#202124` 背景上的可读性
+- **正文宽度**：可调正文占窗口宽度的比例（40%–100%，默认 75%），替代原先固定的 820px 最大宽度
+- **正文字体**：跟随配色（纸墨用衬线，其余黑体）/ 黑体 / 衬线 / 圆体 / 等宽（Sarasa Fixed SC，未安装时回落到系统等宽）；标题继承正文字体；选「等宽」时代码块也用同一字体，公式不受影响
 - **本地图片**：支持相对路径引用的图片
 
 ## 实现
@@ -55,7 +57,7 @@ duti -s com.markdownext.Mark net.daringfireball.markdown all
 ```bash
 cd MarkdownCore
 swift build -c release
-.build/release/mdrender ../Samples/demo.md out.html [system|github|solarized|nord|sepia|terminal|obsidian|minimal] [system|light|dark]
+.build/release/mdrender ../Samples/demo.md out.html [system|github|solarized|nord|sepia|terminal|obsidian|minimal] [system|light|dark] [40-100] [theme|sans|serif|rounded|mono]
 ```
 
 ## 目录
