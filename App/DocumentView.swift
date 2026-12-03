@@ -32,8 +32,14 @@ struct MarkdownDocument: FileDocument {
 }
 
 struct DocumentView: View {
-    let text: String
+    /// 当前渲染的 Markdown：初始来自文档，右键「重新载入」时从磁盘重读
+    @State private var text: String
     let fileURL: URL?
+
+    init(text: String, fileURL: URL?) {
+        _text = State(initialValue: text)
+        self.fileURL = fileURL
+    }
 
     @AppStorage("zoom") private var zoom = 1.0
     @AppStorage(RenderSettings.themeKey, store: RenderSettings.defaults) private var theme = Theme.system
@@ -60,7 +66,10 @@ struct DocumentView: View {
             }
             // 设置里切换配色时重新渲染
             .task(id: style) {
-                html = render(style: style)
+                html = render(text, style: style)
+            }
+            .onChange(of: holder.reloadToken) { _ in
+                reloadFromDisk()
             }
             .onAppear {
                 Diagnostics.log("文档视图已显示：\(fileURL?.path ?? "(无 URL)") \(text.count) 字符")
@@ -72,10 +81,23 @@ struct DocumentView: View {
         RenderStyle(theme: theme, appearance: appearance, bodyFont: bodyFont, contentWidth: contentWidth)
     }
 
-    private func render(style: RenderStyle) -> String {
+    /// 右键「重新载入」：重新读取磁盘上的文件并重新渲染
+    private func reloadFromDisk() {
+        guard let fileURL else { return }
+        do {
+            let data = try Data(contentsOf: fileURL)
+            text = MarkdownRenderer.decodeText(data)
+            html = render(text, style: style)
+            Diagnostics.log("重新载入文件：\(fileURL.lastPathComponent) \(data.count) 字节")
+        } catch {
+            Diagnostics.log("重新载入失败：\(Diagnostics.describe(error))")
+        }
+    }
+
+    private func render(_ markdown: String, style: RenderStyle) -> String {
         let base = fileURL?.deletingLastPathComponent()
         var imageBytes = 0
-        return MarkdownRenderer.renderDocument(text, title: fileURL?.lastPathComponent ?? "", style: style) { src in
+        return MarkdownRenderer.renderDocument(markdown, title: fileURL?.lastPathComponent ?? "", style: style) { src in
             // 本地图片转成 data: URI 内嵌，避免 WebView 读取本地文件的权限问题
             guard let base, let url = MarkdownRenderer.localImageURL(src, relativeTo: base),
                   let data = try? Data(contentsOf: url),
@@ -157,6 +179,8 @@ final class WebViewHolder: ObservableObject {
     @Published var index = 0
     /// 每次打开查找时递增，用来重新选中输入框
     @Published var focusToken = 0
+    /// 右键「重新载入」时递增，由 DocumentView 重新读取文件
+    @Published var reloadToken = 0
 
     func beginFind() {
         isSearching = true
@@ -301,8 +325,11 @@ struct MarkdownWebView: NSViewRepresentable {
                 let now = Date()
                 guard now.timeIntervalSince(lastReloadAt) > 0.5 else { return }
                 lastReloadAt = now
-                Diagnostics.log("接管 WebKit 的重新载入，改用本地 HTML")
-                reloadLoadedHTML(webView)
+                if let holder {
+                    holder.reloadToken += 1
+                } else {
+                    reloadLoadedHTML(webView)
+                }
                 return
             }
             guard action.navigationType == .linkActivated, let url = action.request.url,
@@ -314,7 +341,7 @@ struct MarkdownWebView: NSViewRepresentable {
             decisionHandler(.cancel)
         }
 
-        /// 重新载入当前 HTML，并保留滚动位置
+        /// 没有文件路径时的兜底：重新载入当前内存中的 HTML，保留滚动位置
         private func reloadLoadedHTML(_ webView: WKWebView) {
             let html = loadedHTML
             webView.evaluateJavaScript("window.scrollY") { y, _ in
