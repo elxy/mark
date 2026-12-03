@@ -7,7 +7,10 @@
 - **GFM**：表格、任务列表、删除线、自动链接、脚注、YAML front matter
 - **LaTeX 公式**：`$...$`、`$$...$$`、`\(...\)`、`\[...\]`、` ```math `，转换成 MathML 交给系统 WebKit 原生排版
 - **代码高亮**：40 多种语言，自研的轻量词法高亮
-- **配色方案**：系统 / GitHub / Solarized / Nord / 纸墨，可选跟随系统、浅色、深色；阅读器与空格预览共用设置（⌘,）
+- **配色方案**：系统 / GitHub / Solarized / Nord / 纸墨 / 终端 / Obsidian / Minimal，可选跟随系统、浅色、深色；阅读器与空格预览共用设置（⌘,）
+  - 「Obsidian」取自 Obsidian 默认主题的 base 色阶与 accent 紫（`hsl(258, 88%, 66%)`），代码色沿用其 `--code-*` 变量
+  - 「Minimal」取自本机 `~/.obsidian/themes/Minimal`：`--bg1/bg2`、`--ui1`、`--tx1..4`、`--ax1`（低饱和蓝），按 base-l 96%（浅）/ 15%（深）现算；语法色沿用 Obsidian 默认，因为 Minimal 不覆盖 `--code-*`
+  - 「终端」对齐本机 WezTerm：浅色用 Solarized (light) (terminal.sexy)，深色用 Google Dark (Gogh)，深色语法色取 Google 调色板的浅色档以保证 `#202124` 背景上的可读性
 - **本地图片**：支持相对路径引用的图片
 
 ## 实现
@@ -52,7 +55,7 @@ duti -s com.markdownext.Mark net.daringfireball.markdown all
 ```bash
 cd MarkdownCore
 swift build -c release
-.build/release/mdrender ../Samples/demo.md out.html [system|github|solarized|nord|sepia] [system|light|dark]
+.build/release/mdrender ../Samples/demo.md out.html [system|github|solarized|nord|sepia|terminal|obsidian|minimal] [system|light|dark]
 ```
 
 ## 目录

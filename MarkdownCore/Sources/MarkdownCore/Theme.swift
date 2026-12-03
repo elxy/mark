@@ -4,7 +4,7 @@ import Foundation
 
 /// 配色方案
 public enum Theme: String, CaseIterable, Identifiable, Sendable {
-    case system, github, solarized, nord, sepia
+    case system, github, solarized, nord, sepia, terminal, obsidian, minimal
 
     public var id: String { rawValue }
 
@@ -15,6 +15,9 @@ public enum Theme: String, CaseIterable, Identifiable, Sendable {
         case .solarized: "Solarized"
         case .nord: "Nord"
         case .sepia: "纸墨"
+        case .terminal: "终端"
+        case .obsidian: "Obsidian"
+        case .minimal: "Minimal"
         }
     }
 
@@ -25,6 +28,9 @@ public enum Theme: String, CaseIterable, Identifiable, Sendable {
         case .solarized: .solarizedLight
         case .nord: .nordLight
         case .sepia: .sepiaLight
+        case .terminal: .terminalLight
+        case .obsidian: .obsidianLight
+        case .minimal: .minimalLight
         }
     }
 
@@ -35,6 +41,9 @@ public enum Theme: String, CaseIterable, Identifiable, Sendable {
         case .solarized: .solarizedDark
         case .nord: .nordDark
         case .sepia: .sepiaDark
+        case .terminal: .terminalDark
+        case .obsidian: .obsidianDark
+        case .minimal: .minimalDark
         }
     }
 
@@ -46,6 +55,8 @@ public enum Theme: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+// 字体栈
 
 /// 外观：跟随系统 / 始终浅色 / 始终深色
 public enum Appearance: String, CaseIterable, Identifiable, Sendable {
@@ -170,6 +181,56 @@ extension Palette {
         p.com = "#586e75"
         return p
     }()
+
+    // 终端：对齐本机 WezTerm 配色（浅色 Solarized (light) (terminal.sexy)，深色 Google Dark (Gogh)）
+    // 深色语法色取自 Google 调色板的浅色档，保证 #202124 背景上的可读性
+    static var terminalLight: Palette {
+        var p = solarizedLight
+        p.fg = "#586e75"
+        return p
+    }
+
+    static let terminalDark = Palette(
+        fg: "#e8eaed", fgMuted: "#9aa0a6", bg: "#202124", separator: "#3c4043", link: "#8ab4f8",
+        fill: "#292a2d", codeBg: "#2f3134", rowAlt: "#26272b", mark: "rgba(251, 188, 4, .3)", error: "#f28b82",
+        kw: "#c58af9", type: "#fdd663", str: "#81c995", num: "#fcad70", com: "#9aa0a6", lit: "#24c1e0",
+        fn: "#8ab4f8", meta: "#24c1e0", pre: "#f28b82", variable: "#e8eaed", tag: "#f28b82", attr: "#fdd663",
+        builtin: "#c58af9", addFg: "#81c995", addBg: "rgba(52, 168, 83, .16)", delFg: "#f28b82",
+        delBg: "rgba(234, 67, 53, .16)")
+
+    // Obsidian 默认主题：base 色阶 + accent 紫，代码色取自主题的 --code-* 变量
+    static let obsidianLight = Palette(
+        fg: "#222222", fgMuted: "#5c5c5c", bg: "#ffffff", separator: "#e4e4e4", link: "#8a5cf5",
+        fill: "#fafafa", codeBg: "#f6f6f6", rowAlt: "#ffffff", mark: "rgba(224, 172, 0, .3)", error: "#e93147",
+        kw: "#d53984", type: "#00bfbc", str: "#08b94e", num: "#7852ee", com: "#ababab", lit: "#ec7500",
+        fn: "#e0ac00", meta: "#ababab", pre: "#e93147", variable: "#00bfbc", tag: "#e93147", attr: "#00bfbc",
+        builtin: "#7852ee", addFg: "#08b94e", addBg: "rgba(8, 185, 78, .12)", delFg: "#e93147",
+        delBg: "rgba(233, 49, 71, .1)")
+
+    static let obsidianDark = Palette(
+        fg: "#dadada", fgMuted: "#b3b3b3", bg: "#1c1c1c", separator: "#333333", link: "#8a5cf5",
+        fill: "#232323", codeBg: "#282828", rowAlt: "#1c1c1c", mark: "rgba(224, 222, 113, .3)", error: "#fb464c",
+        kw: "#fa99cd", type: "#53dfdd", str: "#44cf6e", num: "#a882ff", com: "#666666", lit: "#e9973f",
+        fn: "#e0de71", meta: "#666666", pre: "#fb464c", variable: "#53dfdd", tag: "#fb464c", attr: "#53dfdd",
+        builtin: "#a882ff", addFg: "#44cf6e", addBg: "rgba(68, 207, 110, .14)", delFg: "#fb464c",
+        delBg: "rgba(251, 70, 76, .14)")
+
+    // Minimal（@kepano）：中性灰 base + 低饱和蓝 accent；语法色沿 Obsidian 默认（Minimal 不覆盖 --code-*）
+    static let minimalLight = Palette(
+        fg: "#0f0f0f", fgMuted: "#757575", bg: "#ffffff", separator: "#e6e6e6", link: "#6a8695",
+        fill: "#f5f5f5", codeBg: "#f5f5f5", rowAlt: "#ffffff", mark: "rgba(255, 225, 0, .5)", error: "#e93147",
+        kw: "#d53984", type: "#00bfbc", str: "#08b94e", num: "#7852ee", com: "#b5b5b5", lit: "#ec7500",
+        fn: "#e0ac00", meta: "#b5b5b5", pre: "#e93147", variable: "#00bfbc", tag: "#e93147", attr: "#00bfbc",
+        builtin: "#7852ee", addFg: "#08b94e", addBg: "rgba(8, 185, 78, .12)", delFg: "#e93147",
+        delBg: "rgba(233, 49, 71, .1)")
+
+    static let minimalDark = Palette(
+        fg: "#d1d1d1", fgMuted: "#999999", bg: "#262626", separator: "#363636", link: "#889eaa",
+        fill: "#212121", codeBg: "#212121", rowAlt: "#262626", mark: "rgba(255, 177, 80, .3)", error: "#fb464c",
+        kw: "#fa99cd", type: "#53dfdd", str: "#44cf6e", num: "#a882ff", com: "#595959", lit: "#e9973f",
+        fn: "#e0de71", meta: "#595959", pre: "#fb464c", variable: "#53dfdd", tag: "#fb464c", attr: "#53dfdd",
+        builtin: "#a882ff", addFg: "#44cf6e", addBg: "rgba(68, 207, 110, .14)", delFg: "#fb464c",
+        delBg: "rgba(251, 70, 76, .14)")
 
     // Nord（Arctic Ice Studio）
     static let nordLight = Palette(
