@@ -61,7 +61,10 @@ struct DocumentView: View {
             .focusedSceneValue(\.webViewHolder, holder)
             .toolbar {
                 if let fileURL {
-                    ShareLink(item: fileURL)
+                    ShareLink(item: fileURL) {
+                        Label("共享", image: "ToolbarShare")
+                    }
+                    OpenWithControl(fileURL: fileURL)
                 }
             }
             // 设置里切换配色时重新渲染
