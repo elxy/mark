@@ -46,7 +46,7 @@ struct DocumentView: View {
     var body: some View {
         MarkdownWebView(html: html, zoom: zoom, appearance: appearance, holder: holder)
             .frame(minWidth: 480, idealWidth: 820, minHeight: 360, idealHeight: 900)
-            .background(WindowFrameAutosave(name: "MarkDocumentWindow"))
+            .background(WindowFrameMemory())
             .overlay(alignment: .topTrailing) {
                 if holder.isSearching {
                     FindBar(holder: holder)
@@ -89,21 +89,59 @@ struct DocumentView: View {
 
 // MARK: - 窗口尺寸记忆
 
-/// 用 AppKit 的窗口 frame 自动保存：关窗/调整时写入用户默认值，下次打开文档窗口时恢复
-private struct WindowFrameAutosave: NSViewRepresentable {
-    let name: String
+/// 自己记录文档窗口的 frame。
+///
+/// 不能用 `NSWindow.setFrameAutosaveName`：同名 autosave 只能属于一个窗口，
+/// 第二个文档窗口会设置失败，既拿不到保存的尺寸也不会再保存。
+private struct WindowFrameMemory: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { FrameMemoryView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
 
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView(frame: .zero)
-        DispatchQueue.main.async {
-            // 已经有保存的 frame 时，setFrameAutosaveName 会自动应用它
-            guard let window = view.window, window.frameAutosaveName != name else { return }
-            window.setFrameAutosaveName(name)
+private final class FrameMemoryView: NSView {
+    private static let key = "MarkWindowFrame"
+
+    private var observers: [NSObjectProtocol] = []
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let window, observers.isEmpty else { return }
+
+        if let rect = Self.savedRect() {
+            let screen = NSScreen.screens.first { $0.frame.intersects(rect) } ?? window.screen
+            let target = screen.map { window.constrainFrameRect(rect, to: $0) } ?? rect
+            window.setFrame(target, display: false)
         }
-        return view
+
+        let center = NotificationCenter.default
+        for name in [NSWindow.didResizeNotification, NSWindow.didMoveNotification, NSWindow.willCloseNotification] {
+            observers.append(center.addObserver(forName: name, object: window, queue: .main) { [weak window] _ in
+                guard let window else { return }
+                Self.save(window.frame)
+            })
+        }
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
+    private static func savedRect() -> NSRect? {
+        if let text = UserDefaults.standard.string(forKey: key) { return NSRectFromString(text) }
+        // 兼容旧版本用 setFrameAutosaveName 存的格式："x y w h 屏幕原点 屏幕尺寸"
+        if let legacy = UserDefaults.standard.string(forKey: "NSWindow Frame MarkDocumentWindow") {
+            let numbers = legacy.split(separator: " ").compactMap { Double($0) }
+            if numbers.count >= 4 {
+                return NSRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
+            }
+        }
+        return nil
+    }
+
+    private static func save(_ frame: NSRect) {
+        guard frame.width >= 400, frame.height >= 300 else { return }
+        UserDefaults.standard.set(NSStringFromRect(frame), forKey: key)
+    }
 }
 
 // MARK: - WebView
