@@ -47,6 +47,11 @@ struct DocumentView: View {
         MarkdownWebView(html: html, zoom: zoom, appearance: appearance, holder: holder)
             .frame(minWidth: 480, idealWidth: 820, minHeight: 360, idealHeight: 900)
             .background(WindowFrameAutosave(name: "MarkDocumentWindow"))
+            .overlay(alignment: .topTrailing) {
+                if holder.isSearching {
+                    FindBar(holder: holder)
+                }
+            }
             .focusedSceneValue(\.webViewHolder, holder)
             .toolbar {
                 if let fileURL {
@@ -103,9 +108,67 @@ private struct WindowFrameAutosave: NSViewRepresentable {
 
 // MARK: - WebView
 
-/// 持有当前窗口的 WebView，供菜单命令（打印）使用
+/// 持有当前窗口的 WebView，供菜单命令（打印、查找）使用
 final class WebViewHolder: ObservableObject {
     weak var webView: WKWebView?
+
+    /// 查找栏状态
+    @Published var isSearching = false
+    @Published var query = ""
+    @Published var total = 0
+    @Published var index = 0
+    /// 每次打开查找时递增，用来重新选中输入框
+    @Published var focusToken = 0
+
+    func beginFind() {
+        isSearching = true
+        focusToken += 1
+    }
+
+    func endFind() {
+        isSearching = false
+        total = 0
+        index = 0
+        webView?.evaluateJavaScript(FindInPage.clear, completionHandler: nil)
+    }
+
+    /// 查询词变化：重建高亮
+    func search() {
+        guard let webView else { return }
+        guard !query.isEmpty else {
+            total = 0
+            index = 0
+            webView.evaluateJavaScript(FindInPage.clear, completionHandler: nil)
+            return
+        }
+        run(FindInPage.search(query, backwards: false), on: webView)
+    }
+
+    func next() { step(1) }
+    func previous() { step(-1) }
+
+    /// 页面重新加载（如切换配色）后恢复高亮
+    func refind() {
+        guard isSearching, !query.isEmpty, let webView else { return }
+        run(FindInPage.search(query, backwards: false), on: webView)
+    }
+
+    private func step(_ direction: Int) {
+        guard total > 0, let webView else { return }
+        run(FindInPage.step(direction), on: webView)
+    }
+
+    private func run(_ script: String, on webView: WKWebView) {
+        webView.evaluateJavaScript(script) { [weak self] result, _ in
+            guard let self, let dict = result as? [String: Any] else { return }
+            let total = (dict["total"] as? NSNumber)?.intValue ?? 0
+            let index = (dict["index"] as? NSNumber)?.intValue ?? 0
+            DispatchQueue.main.async {
+                self.total = total
+                self.index = index
+            }
+        }
+    }
 
     func print() {
         guard let webView, let window = webView.window else { return }
@@ -143,6 +206,7 @@ struct MarkdownWebView: NSViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.allowsMagnification = true
         holder?.webView = webView
+        context.coordinator.holder = holder
         return webView
     }
 
@@ -170,8 +234,10 @@ struct MarkdownWebView: NSViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate {
         var loadedHTML = ""
         var restoreScrollY: Double?
+        weak var holder: WebViewHolder?
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            holder?.refind()
             guard let y = restoreScrollY else { return }
             restoreScrollY = nil
             webView.evaluateJavaScript("window.scrollTo(0, \(y))")

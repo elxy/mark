@@ -12,6 +12,7 @@ struct MarkApp: App {
         .windowToolbarStyle(.unifiedCompact)
         .commands {
             ViewCommands()
+            FindCommands()
             PrintCommands()
             CommandGroup(replacing: .help) { HelpButton() }
         }
@@ -50,6 +51,25 @@ private struct ZoomButtons: View {
             .keyboardShortcut("+")
         Button("缩小") { zoom = max(zoom - 0.1, 0.5) }
             .keyboardShortcut("-")
+    }
+}
+
+/// 编辑 → 查找
+private struct FindCommands: Commands {
+    @FocusedValue(\.webViewHolder) private var holder
+
+    var body: some Commands {
+        CommandGroup(after: .textEditing) {
+            Button("查找…") { holder?.beginFind() }
+                .keyboardShortcut("f")
+                .disabled(holder == nil)
+            Button("查找下一个") { holder?.next() }
+                .keyboardShortcut("g")
+                .disabled(holder == nil)
+            Button("查找上一个") { holder?.previous() }
+                .keyboardShortcut("G")
+                .disabled(holder == nil)
+        }
     }
 }
 

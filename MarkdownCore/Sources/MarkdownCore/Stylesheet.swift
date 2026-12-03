@@ -49,6 +49,8 @@ enum Stylesheet {
     li > input[type="checkbox"]:first-child, li > p:first-child > input[type="checkbox"]:first-child { margin: 0 .35em .2em -1.5em; vertical-align: middle; }
     img { max-width: 100%; box-sizing: content-box; border-radius: 6px; }
     mark { background: var(--mark); color: inherit; }
+    mark.mh-hit { background: var(--mark); color: inherit; border-radius: 2px; }
+    mark.mh-hit.mh-current { background: var(--link); color: var(--bg); }
     del { color: var(--fg-muted); }
     table { border-spacing: 0; border-collapse: separate; display: block; width: max-content; max-width: 100%; overflow: auto;
       border: 1px solid var(--separator); border-radius: 8px; }
