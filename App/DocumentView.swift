@@ -235,6 +235,7 @@ struct MarkdownWebView: NSViewRepresentable {
         var loadedHTML = ""
         var restoreScrollY: Double?
         weak var holder: WebViewHolder?
+        private var lastReloadAt = Date.distantPast
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             holder?.refind()
@@ -254,6 +255,18 @@ struct MarkdownWebView: NSViewRepresentable {
         /// 页内锚点（脚注）在 WebView 内跳转，其余链接交给系统默认 App
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            // 页面是用 loadHTMLString 载入的，WebKit 自带的「重新载入」会跳到 about:blank 变白屏，
+            // 这里拦下来，改用现有 HTML 重新载入
+            if action.navigationType == .reload {
+                decisionHandler(.cancel)
+                // WebKit 对同一次重新载入会连发几次（取消后重试），只处理第一次
+                let now = Date()
+                guard now.timeIntervalSince(lastReloadAt) > 0.5 else { return }
+                lastReloadAt = now
+                Diagnostics.log("接管 WebKit 的重新载入，改用本地 HTML")
+                reloadLoadedHTML(webView)
+                return
+            }
             guard action.navigationType == .linkActivated, let url = action.request.url,
                   url.scheme != "about" else {
                 decisionHandler(.allow)
@@ -261,6 +274,15 @@ struct MarkdownWebView: NSViewRepresentable {
             }
             NSWorkspace.shared.open(url)
             decisionHandler(.cancel)
+        }
+
+        /// 重新载入当前 HTML，并保留滚动位置
+        private func reloadLoadedHTML(_ webView: WKWebView) {
+            let html = loadedHTML
+            webView.evaluateJavaScript("window.scrollY") { y, _ in
+                self.restoreScrollY = y as? Double
+                webView.loadHTMLString(html, baseURL: nil)
+            }
         }
     }
 }
